@@ -400,9 +400,7 @@ def gmsh_2D_stacked(
     return mesh, mesh_data.facet_tags
 
 
-def mesh_2D_dolfin(
-    celltype: str, theta: float = 0, outdir: Union[str, Path] = Path("meshes"), num_threads: int = 1
-) -> Tuple[_mesh.Mesh, _mesh.MeshTags]:
+def mesh_2D_dolfin(celltype: str, theta: float = 0, outdir: Union[str, Path] = Path("meshes"), num_threads: int = 1):
     """
     Create two 2D cubes stacked on top of each other,
     and the corresponding mesh markers using dolfin built-in meshes
@@ -453,13 +451,21 @@ def mesh_2D_dolfin(
         if "num_threads" in inspect.signature(_mesh.entities_to_geometry).parameters:
             kwargs["num_threads"] = num_threads
         cells0 = _mesh.entities_to_geometry(
-            mesh0._cpp_object, tdim0, np.arange(num_cells0, dtype=np.int32), False, **kwargs
+            mesh0._cpp_object,
+            tdim0,
+            np.arange(num_cells0, dtype=np.int32),
+            False,
+            **kwargs,  # type: ignore
         )
         tdim1 = mesh1.topology.dim
         num_cells1 = mesh1.topology.index_map(tdim1).size_local
         mesh1.topology.create_connectivity(tdim1, tdim1)
         cells1 = _mesh.entities_to_geometry(
-            mesh1._cpp_object, tdim1, np.arange(num_cells1, dtype=np.int32), False, **kwargs
+            mesh1._cpp_object,
+            tdim1,
+            np.arange(num_cells1, dtype=np.int32),
+            False,
+            **kwargs,  # type: ignore
         )
         cells1 += mesh0.geometry.x.shape[0]
 
@@ -593,11 +599,11 @@ def mesh_3D_dolfin(
         kwargs: dict[str, Any] = {}
         if "num_threads" in inspect.signature(_mesh.entities_to_geometry).parameters:
             kwargs["num_threads"] = num_threads
-        cells0 = _mesh.entities_to_geometry(mesh0, tdim0, np.arange(num_cells0, dtype=np.int32), False, **kwargs)
+        cells0 = _mesh.entities_to_geometry(mesh0, tdim0, np.arange(num_cells0, dtype=np.int32), False, **kwargs)  # type: ignore
         tdim1 = mesh1.topology.dim
         num_cells1 = mesh1.topology.index_map(tdim1).size_local
         mesh1.topology.create_connectivity(tdim1, tdim1)
-        cells1 = _mesh.entities_to_geometry(mesh1, tdim1, np.arange(num_cells1, dtype=np.int32), False, **kwargs)
+        cells1 = _mesh.entities_to_geometry(mesh1, tdim1, np.arange(num_cells1, dtype=np.int32), False, **kwargs)  # type: ignore
         cells1 += mesh0.geometry.x.shape[0]
 
         cells = np.vstack([cells0, cells1])
