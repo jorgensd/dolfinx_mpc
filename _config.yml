@@ -11,6 +11,8 @@ execute:
   timeout: 120
 
 only_build_toc_files: true
+# only_build_toc_files does not look in hidden directories
+exclude_patterns: [".github/*"]
 
 # Information about where the book exists on the web
 repository:
