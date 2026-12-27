@@ -47,7 +47,17 @@ jobs:
     timeout-minutes: 5
     outputs:
       value: ${{ steps.set.outputs.value }}
+      dolfinx: ${{ steps.refs.outputs.dolfinx }}
+      basix: ${{ steps.refs.outputs.basix }}
+      ufl: ${{ steps.refs.outputs.ufl }}
+      ffcx: ${{ steps.refs.outputs.ffcx }}
     steps:
+      - uses: actions/checkout@v7
+
+      - name: Find the DOLFINx that this version is for
+        id: refs
+        run: python3 .github/scripts/dolfinx_refs.py
+
       - id: set
         run: |
           if [[ "${{ inputs.coverage_only }}" == "true" ]]; then
@@ -68,10 +78,10 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.matrix.outputs.value) }}
     env:
-      DOLFINX_BRANCH: main
-      BASIX_BRANCH: main
-      UFL_BRANCH: main
-      FFCX_BRANCH: main
+      DOLFINX_BRANCH: ${{ needs.matrix.outputs.dolfinx }}
+      BASIX_BRANCH: ${{ needs.matrix.outputs.basix }}
+      UFL_BRANCH: ${{ needs.matrix.outputs.ufl }}
+      FFCX_BRANCH: ${{ needs.matrix.outputs.ffcx }}
 
       CC: cc
       CXX: c++
@@ -90,7 +100,8 @@ jobs:
       DEB_PYTHON_INSTALL_LAYOUT: deb_system
       MPC_RUN: coverage run --rcfile=.coveragerc -m mpi4py
       PYVISTA_OFF_SCREEN: true
-      VTK_DEFAULT_OPENGL_WINDOW: vtkOSOpenGLRenderWindow
+      # Without this, VTK tries X11 before EGL, and warns that there is no X server
+      VTK_DEFAULT_OPENGL_WINDOW: vtkEGLRenderWindow
     defaults:
       run:
         # The container's default is sh; bash gives arrays, [[ ]] and -eo pipefail
@@ -98,10 +109,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Install OSMesa for off-screen rendering
+      - name: Install EGL for off-screen rendering
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends libosmesa6
+          apt-get install -y --no-install-recommends libegl1
 
       - name: upgrade pip
         run: python3 -m pip install  --upgrade setuptools pip

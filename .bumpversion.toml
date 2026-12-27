@@ -1,0 +1,124 @@
+[tool.bumpversion]
+allow_dirty = false
+commit = true
+message = "Bump version: {current_version} → {new_version}"
+# Releases are tagged by hand, as a pushed v* tag publishes the docker image and the documentation:
+# see RELEASING.md
+tag = false
+sign_tags = false
+tag_name = "v{new_version}"
+tag_message = "Bump version: {current_version} → {new_version}"
+current_version = "0.12.0.dev1"
+# X.Y.Z.devN while developing, X.Y.Z when released
+parse = '(?P<major>\d+)\.(?P<minor>\d+)\.(?P<patch>\d+)(\.(?P<release>dev)(?P<pre_n>\d+))?'
+serialize = ["{major}.{minor}.{patch}.{release}{pre_n}", "{major}.{minor}.{patch}"]
+
+[tool.bumpversion.parts.release]
+# "final" is the released state: never written in the version, reached with `bump release`
+values = ["dev", "final"]
+optional_value = "final"
+
+[[tool.bumpversion.files]]
+filename = "python/pyproject.toml"
+regex = true
+search = '^version = "{current_version}"$'
+replace = 'version = "{new_version}"'
+
+[[tool.bumpversion.files]]
+filename = "CITATION.cff"
+regex = true
+search = '^version: {current_version}$'
+replace = 'version: {new_version}'
+
+# The versions that get tagged: betas (`bump pre_n`) and releases
+[[tool.bumpversion.files]]
+filename = "CITATION.cff"
+include_bumps = ["pre_n", "release"]
+regex = true
+search = '^date-released: \S+$'
+replace = 'date-released: {now:%Y-%m-%d}'
+
+# CMake versions are numbers only, so the C++ library doesn't show that it is a development version
+[[tool.bumpversion.files]]
+filename = "cpp/CMakeLists.txt"
+regex = true
+search = 'project\(DOLFINX_MPC VERSION "[\d.]+"\)'
+replace = 'project(DOLFINX_MPC VERSION "{new_major}.{new_minor}.{new_patch}.0")'
+
+# DOLFINx-MPC X.Y needs DOLFINx X.Y: the CMake package of DOLFINx only accepts its own minor version
+[[tool.bumpversion.files]]
+filename = "cpp/CMakeLists.txt"
+include_bumps = ["major", "minor"]
+regex = true
+search = 'find_package\(DOLFINX [\d.]+ REQUIRED\)'
+replace = 'find_package(DOLFINX {new_major}.{new_minor}.0.0 REQUIRED)'
+
+[[tool.bumpversion.files]]
+filename = "python/pyproject.toml"
+include_bumps = ["major", "minor"]
+regex = true
+search = '"fenics-dolfinx>=[^",]+'
+replace = '"fenics-dolfinx>={new_major}.{new_minor}.0.dev0'
+
+# The docker image is built on DOLFINx nightly while developing the next minor version. Keep this
+# before the rule for a release: `--new-version` applies both, in this order.
+[[tool.bumpversion.files]]
+filename = "docker/Dockerfile"
+include_bumps = ["major", "minor"]
+regex = true
+search = '^FROM ghcr\.io/fenics/dolfinx/dolfinx:\S+$'
+replace = 'FROM ghcr.io/fenics/dolfinx/dolfinx:nightly'
+
+# ... and on DOLFINx X.Y.0 when released. A patch release already is
+[[tool.bumpversion.files]]
+filename = "docker/Dockerfile"
+include_bumps = ["release"]
+ignore_missing_version = true
+search = 'dolfinx/dolfinx:nightly'
+replace = 'dolfinx/dolfinx:v{new_major}.{new_minor}.0'
+
+[[tool.bumpversion.files]]
+filename = "README.md"
+include_bumps = ["release"]
+regex = true
+search = '^Version \S+ is available as'
+replace = 'Version {new_version} is available as'
+
+[[tool.bumpversion.files]]
+filename = "README.md"
+include_bumps = ["release"]
+regex = true
+search = 'jorgensd/dolfinx_mpc:v\S+'
+replace = 'jorgensd/dolfinx_mpc:v{new_version}'
+
+# The entry that the front page of the documentation cites
+[[tool.bumpversion.files]]
+filename = "references.bib"
+include_bumps = ["release"]
+regex = true
+search = '(?P<month>month = )\w+(?P<version>,title = \W+DOLFINx-MPC\W+version = \W)[\w.]+(?P<year>\W+year = \W)\d+'
+replace = '\g<month>{now:%b}\g<version>{new_version}\g<year>{now:%Y}'
+
+[[tool.bumpversion.files]]
+filename = "Changelog.md"
+include_bumps = ["release"]
+search = "## main\n"
+replace = "## main\n\n## V{new_version}\n"
+
+# Releasing a new minor version (`bump release` to X.Y.0) adds its documentation version
+[[tool.bumpversion.files]]
+filename = ".github/docs-versions.yml"
+include_bumps = ["release"]
+ignore_missing_version = true
+regex = true
+search = '^versions:\n(?![\s\S]*minor: "v{new_major}\.{new_minor}")'
+replace = 'versions:\n  - mpc_tag: "v{new_version}"\n    minor: "v{new_major}.{new_minor}"\n    dolfinx_image: "ghcr.io/fenics/dolfinx/lab:v{new_major}.{new_minor}.0"\n\n'
+
+# Releasing a patch (`bump release` to X.Y.Z, Z > 0) replaces the documentation of its minor version
+[[tool.bumpversion.files]]
+filename = ".github/docs-versions.yml"
+include_bumps = ["release"]
+ignore_missing_version = true
+regex = true
+search = '  - mpc_tag: "[^"]+"\n    minor: "v{new_major}\.{new_minor}"\n'
+replace = '  - mpc_tag: "v{new_version}"\n    minor: "v{new_major}.{new_minor}"\n'

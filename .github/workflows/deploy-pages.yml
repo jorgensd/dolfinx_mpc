@@ -3,10 +3,15 @@ name: Build and deploy docs
 # Every version is deployed through GitHub Pages' Actions source.
 # Built HTML of each release is kept as an asset of the "docs-archive"
 # release, so tagged versions are built once and the repo never grows.
+#
+# Only runs on main deploy: GitHub Pages can drop a deployment from a tag whose
+# commit main already deployed (actions/deploy-pages#383). A pushed tag thus
+# starts a run on main, which builds and publishes it.
 
 on:
   push:
     branches: [main]        # rebuilds nightly/"main" docs on every push
+    tags: ["v*", "!v*.dev*"]
   schedule:
     - cron: "0 4 * * *"    # also run nightly in case dolfinx:nightly moved
   workflow_dispatch:        # manual trigger (e.g. after editing docs-versions.yml)
@@ -26,8 +31,19 @@ env:
   GH_TOKEN: ${{ github.token }}
 
 jobs:
+  # The run on main waits for this one, as they are in the same concurrency group
+  publish-tag:
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write        # to start the run on main
+    steps:
+      - name: Publish the release from main
+        run: gh workflow run deploy-pages.yml --ref "${{ github.event.repository.default_branch }}"
+
   # ── Step 1: read the version config and decide what to build ──────────────
   plan:
+    if: github.ref_type != 'tag'
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.set-matrix.outputs.matrix }}
@@ -56,7 +72,8 @@ jobs:
     env:
       PYVISTA_OFF_SCREEN: false
       PYVISTA_JUPYTER_BACKEND: "html"
-      VTK_DEFAULT_OPENGL_WINDOW: vtkOSOpenGLRenderWindow
+      # Without this, VTK tries X11 before EGL, and warns that there is no X server
+      VTK_DEFAULT_OPENGL_WINDOW: vtkEGLRenderWindow
 
     steps:
       - name: Checkout dolfinx_mpc at ${{ matrix.git_ref }}
@@ -64,10 +81,10 @@ jobs:
         with:
           ref: ${{ matrix.git_ref }}
 
-      - name: Install OpenGL libraries for pyvista
+      - name: Install EGL for off-screen rendering
         run: |
           apt-get update
-          apt-get install -y libgl1-mesa-dev mesa-utils libosmesa6
+          apt-get install -y --no-install-recommends libegl1
 
       - name: Install DOLFINx-MPC (C++)
         run: |
@@ -123,6 +140,7 @@ jobs:
           retention-days: 1
 
   run-coverage:
+    if: github.ref_type != 'tag'
     uses: ./.github/workflows/test_mpc.yml
     with:
       # Only the real64 Release run uploads the coverage report used below
@@ -182,6 +200,10 @@ jobs:
           cp .github/docs-version-flyout.js site/version-flyout.js
           python3 .github/scripts/docs_site.py inject site
 
+      # Read back from the web page after deploying
+      - name: Mark the site with this run
+        run: echo "${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" > site/deployed.txt
+
       # Drop archived builds of tags no longer listed in docs-versions.yml
       - name: Prune archive
         run: |
@@ -204,3 +226,18 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+
+      # deploy-pages can report success without the web page changing. Pages are
+      # cached for up to 10 minutes, so wait a bit longer than that
+      - name: Check that the web page is updated
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          expected="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          for _ in $(seq 44); do
+            found=$(curl -fsSL --max-time 30 "${PAGE_URL%/}/deployed.txt" || true)
+            [ "$found" = "$expected" ] && exit 0
+            sleep 15
+          done
+          echo "::error::${PAGE_URL} isn't updated (expected ${expected}, found '${found}'). Run this workflow by hand on main."
+          exit 1

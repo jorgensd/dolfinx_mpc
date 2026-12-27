@@ -44,6 +44,8 @@ of the [documentation](https://jorgensd.github.io/dolfinx_mpc/docs/elimination.h
 # Documentation
 Documentation at [https://jorgensd.github.io/dolfinx_mpc](https://jorgensd.github.io/dolfinx_mpc)
 
+How to make a release is described in [RELEASING.md](https://github.com/jorgensd/dolfinx_mpc/blob/main/RELEASING.md).
+
 # Installation
 
 ## Spack

@@ -4,13 +4,12 @@
 #   - the dolfinx_mpc git tag to build docs from (latest patch of that minor)
 #   - the dolfinx Docker image to use
 #
-# "main" is always built against nightly and is not listed here;
-# it is handled automatically by the workflow.
+# "main" is built against nightly, or the DOLFINx release it is for once that is
+# out, and is not listed here; it is handled automatically by the workflow.
 #
-# When cutting a new minor release (e.g. v0.12.0):
-#   1. Add a new entry below with the initial tag and matching dolfinx image.
-#   2. Update the tag here whenever a new patch supersedes the previous one.
-#      (Old patch docs are intentionally replaced — only one slot per minor.)
+# `bump-my-version bump release` (see RELEASING.md) updates this file: a new minor
+# version gets an entry, and a patch replaces the tag of its minor version (only one
+# slot per minor). A tag that doesn't exist yet is left out until it does.
 
 versions:
   - mpc_tag: "v0.11.0.post0"
