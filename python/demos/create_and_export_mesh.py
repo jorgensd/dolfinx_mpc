@@ -451,7 +451,7 @@ def mesh_2D_dolfin(celltype: str, theta: float = 0, outdir: Union[str, Path] = P
         if "num_threads" in inspect.signature(_mesh.entities_to_geometry).parameters:
             kwargs["num_threads"] = num_threads
         cells0 = _mesh.entities_to_geometry(
-            mesh0._cpp_object,
+            mesh0,
             tdim0,
             np.arange(num_cells0, dtype=np.int32),
             False,
@@ -461,7 +461,7 @@ def mesh_2D_dolfin(celltype: str, theta: float = 0, outdir: Union[str, Path] = P
         num_cells1 = mesh1.topology.index_map(tdim1).size_local
         mesh1.topology.create_connectivity(tdim1, tdim1)
         cells1 = _mesh.entities_to_geometry(
-            mesh1._cpp_object,
+            mesh1,
             tdim1,
             np.arange(num_cells1, dtype=np.int32),
             False,
