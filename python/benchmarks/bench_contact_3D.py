@@ -104,11 +104,11 @@ def mesh_3D_dolfin(theta=0, ct=CellType.tetrahedron, ext="tetrahedron", num_refi
         kwargs: dict[str, Any] = {}
         if "num_threads" in inspect.signature(entities_to_geometry).parameters:
             kwargs["num_threads"] = num_threads
-        cells0 = entities_to_geometry(mesh0._cpp_object, tdim0, np.arange(num_cells0, dtype=np.int32), False, **kwargs)
+        cells0 = entities_to_geometry(mesh0, tdim0, np.arange(num_cells0, dtype=np.int32), False, **kwargs)
         tdim1 = mesh1.topology.dim
         num_cells1 = mesh1.topology.index_map(tdim1).size_local
         mesh1.topology.create_connectivity(tdim1, tdim1)
-        cells1 = entities_to_geometry(mesh1._cpp_object, tdim1, np.arange(num_cells1, dtype=np.int32), False, **kwargs)
+        cells1 = entities_to_geometry(mesh1, tdim1, np.arange(num_cells1, dtype=np.int32), False, **kwargs)
         cells1 += mesh0.geometry.x.shape[0]
 
         # Concatenate points and cells
