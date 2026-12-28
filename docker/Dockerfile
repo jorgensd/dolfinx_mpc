@@ -1,4 +1,4 @@
-FROM ghcr.io/fenics/dolfinx/dolfinx:nightly
+FROM ghcr.io/fenics/dolfinx/dolfinx:v0.12.0
 
 SHELL ["/bin/bash", "-c"]
 WORKDIR /tmp

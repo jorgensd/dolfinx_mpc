@@ -4,9 +4,13 @@ on:
   push:
     tags:
       - "v*"
+  # Every bump of the version changes CITATION.cff, so this tests the image of a release
   pull_request:
     branches:
-      - release
+      - main
+    paths:
+      - CITATION.cff
+      - docker/Dockerfile
 
   workflow_dispatch:
 

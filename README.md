@@ -44,6 +44,8 @@ of the [documentation](https://jorgensd.github.io/dolfinx_mpc/docs/elimination.h
 # Documentation
 Documentation at [https://jorgensd.github.io/dolfinx_mpc](https://jorgensd.github.io/dolfinx_mpc)
 
+How to make a release is described in [RELEASING.md](https://github.com/jorgensd/dolfinx_mpc/blob/main/RELEASING.md).
+
 # Installation
 
 ## Spack
@@ -109,10 +111,10 @@ The C++ library can be found under [libdolfinx_mpc](https://anaconda.org/conda-f
 
 ## Docker
 
-Version 0.10.1 is available as an docker image at [Github Packages](https://github.com/jorgensd/dolfinx_mpc/pkgs/container/dolfinx_mpc)
+Version 0.12.0 is available as an docker image at [Github Packages](https://github.com/jorgensd/dolfinx_mpc/pkgs/container/dolfinx_mpc)
 and can be ran using
 ```bash
-docker run -ti -v $(pwd):/root/shared -w /root/shared ghcr.io/jorgensd/dolfinx_mpc:v0.10.1
+docker run -ti -v $(pwd):/root/shared -w /root/shared ghcr.io/jorgensd/dolfinx_mpc:v0.12.0
 ```
 To change to complex mode run `source dolfinx-complex-mode`.
 Similarly, to change back to real mode, call `source dolfinx-real-mode`.

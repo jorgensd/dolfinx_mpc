@@ -1,12 +1,12 @@
 from __future__ import annotations
 
+import inspect
 from pathlib import Path
-from typing import Dict, List, Sequence, Tuple, Union
+from typing import Any, Dict, List, Sequence, Tuple, Union
 
 from mpi4py import MPI
 
 import dolfinx.common as _common
-import dolfinx.cpp as _cpp
 import dolfinx.io as _io
 import dolfinx.mesh as _mesh
 import gmsh
@@ -400,7 +400,7 @@ def gmsh_2D_stacked(
     return mesh, mesh_data.facet_tags
 
 
-def mesh_2D_dolfin(celltype: str, theta: float = 0, outdir: Union[str, Path] = Path("meshes")):
+def mesh_2D_dolfin(celltype: str, theta: float = 0, outdir: Union[str, Path] = Path("meshes"), num_threads: int = 1):
     """
     Create two 2D cubes stacked on top of each other,
     and the corresponding mesh markers using dolfin built-in meshes
@@ -447,11 +447,26 @@ def mesh_2D_dolfin(celltype: str, theta: float = 0, outdir: Union[str, Path] = P
         tdim0 = mesh0.topology.dim
         num_cells0 = mesh0.topology.index_map(tdim0).size_local
         mesh0.topology.create_connectivity(tdim0, tdim0)
-        cells0 = _cpp.mesh.entities_to_geometry(mesh0._cpp_object, tdim0, np.arange(num_cells0, dtype=np.int32), False)
+        kwargs: dict[str, Any] = {}
+        if "num_threads" in inspect.signature(_mesh.entities_to_geometry).parameters:
+            kwargs["num_threads"] = num_threads
+        cells0 = _mesh.entities_to_geometry(
+            mesh0,
+            tdim0,
+            np.arange(num_cells0, dtype=np.int32),
+            False,
+            **kwargs,  # type: ignore
+        )
         tdim1 = mesh1.topology.dim
         num_cells1 = mesh1.topology.index_map(tdim1).size_local
         mesh1.topology.create_connectivity(tdim1, tdim1)
-        cells1 = _cpp.mesh.entities_to_geometry(mesh1._cpp_object, tdim1, np.arange(num_cells1, dtype=np.int32), False)
+        cells1 = _mesh.entities_to_geometry(
+            mesh1,
+            tdim1,
+            np.arange(num_cells1, dtype=np.int32),
+            False,
+            **kwargs,  # type: ignore
+        )
         cells1 += mesh0.geometry.x.shape[0]
 
         cells = np.vstack([cells0, cells1]).astype(np.int64)
@@ -537,6 +552,7 @@ def mesh_3D_dolfin(
     ext: str = "tetrahedron",
     res: float = 0.1,
     outdir: Union[str, Path] = Path("meshes"),
+    num_threads: int = 1,
 ):
     timer = _common.Timer("~~Contact: Create mesh")
 
@@ -580,11 +596,14 @@ def mesh_3D_dolfin(
         tdim0 = mesh0.topology.dim
         num_cells0 = mesh0.topology.index_map(tdim0).size_local
         mesh0.topology.create_connectivity(tdim0, tdim0)
-        cells0 = _cpp.mesh.entities_to_geometry(mesh0._cpp_object, tdim0, np.arange(num_cells0, dtype=np.int32), False)
+        kwargs: dict[str, Any] = {}
+        if "num_threads" in inspect.signature(_mesh.entities_to_geometry).parameters:
+            kwargs["num_threads"] = num_threads
+        cells0 = _mesh.entities_to_geometry(mesh0, tdim0, np.arange(num_cells0, dtype=np.int32), False, **kwargs)  # type: ignore
         tdim1 = mesh1.topology.dim
         num_cells1 = mesh1.topology.index_map(tdim1).size_local
         mesh1.topology.create_connectivity(tdim1, tdim1)
-        cells1 = _cpp.mesh.entities_to_geometry(mesh1._cpp_object, tdim1, np.arange(num_cells1, dtype=np.int32), False)
+        cells1 = _mesh.entities_to_geometry(mesh1, tdim1, np.arange(num_cells1, dtype=np.int32), False, **kwargs)  # type: ignore
         cells1 += mesh0.geometry.x.shape[0]
 
         cells = np.vstack([cells0, cells1])

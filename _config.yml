@@ -11,6 +11,8 @@ execute:
   timeout: 120
 
 only_build_toc_files: true
+# only_build_toc_files does not look in hidden directories
+exclude_patterns: [".github/*"]
 
 # Information about where the book exists on the web
 repository:
@@ -39,6 +41,9 @@ parse:
     - html_image
 
 sphinx:
+  # Merge `config` into what Jupyter Book derives from the other settings. Otherwise setting
+  # html_theme_options removes the GitHub buttons
+  recursive_update: true
   # Copies the demos' animations for the gallery on the front page
   local_extensions:
     demo_gallery: docs/_ext

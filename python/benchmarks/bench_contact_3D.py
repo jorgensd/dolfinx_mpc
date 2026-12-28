@@ -8,9 +8,11 @@
 # between two cubes.
 from __future__ import annotations
 
+import inspect
 import warnings
 from argparse import ArgumentDefaultsHelpFormatter, ArgumentParser
 from pathlib import Path
+from typing import Any
 
 from mpi4py import MPI
 from petsc4py import PETSc
@@ -20,7 +22,6 @@ import numpy as np
 from basix.ufl import element
 from dolfinx import default_real_type, default_scalar_type
 from dolfinx.common import Timer, list_timings, timing
-from dolfinx.cpp.mesh import entities_to_geometry
 from dolfinx.fem import (
     Constant,
     Function,
@@ -36,6 +37,7 @@ from dolfinx.mesh import (
     compute_midpoints,
     create_mesh,
     create_unit_cube,
+    entities_to_geometry,
     locate_entities_boundary,
     meshtags,
     refine,
@@ -59,7 +61,7 @@ if default_real_type == np.float32:
     exit(0)
 
 
-def mesh_3D_dolfin(theta=0, ct=CellType.tetrahedron, ext="tetrahedron", num_refinements=0, N0=5):
+def mesh_3D_dolfin(theta=0, ct=CellType.tetrahedron, ext="tetrahedron", num_refinements=0, N0=5, num_threads: int = 1):
     timer = Timer("Create mesh")
 
     def find_plane_function(p0, p1, p2):
@@ -99,11 +101,14 @@ def mesh_3D_dolfin(theta=0, ct=CellType.tetrahedron, ext="tetrahedron", num_refi
         tdim0 = mesh0.topology.dim
         num_cells0 = mesh0.topology.index_map(tdim0).size_local
         mesh0.topology.create_connectivity(tdim0, tdim0)
-        cells0 = entities_to_geometry(mesh0._cpp_object, tdim0, np.arange(num_cells0, dtype=np.int32), False)
+        kwargs: dict[str, Any] = {}
+        if "num_threads" in inspect.signature(entities_to_geometry).parameters:
+            kwargs["num_threads"] = num_threads
+        cells0 = entities_to_geometry(mesh0, tdim0, np.arange(num_cells0, dtype=np.int32), False, **kwargs)
         tdim1 = mesh1.topology.dim
         num_cells1 = mesh1.topology.index_map(tdim1).size_local
         mesh1.topology.create_connectivity(tdim1, tdim1)
-        cells1 = entities_to_geometry(mesh1._cpp_object, tdim1, np.arange(num_cells1, dtype=np.int32), False)
+        cells1 = entities_to_geometry(mesh1, tdim1, np.arange(num_cells1, dtype=np.int32), False, **kwargs)
         cells1 += mesh0.geometry.x.shape[0]
 
         # Concatenate points and cells

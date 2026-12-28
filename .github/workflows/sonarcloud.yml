@@ -31,14 +31,18 @@ jobs:
           apt-get update
           apt-get install -y unzip
 
+      - name: Find the DOLFINx that this version is for
+        id: refs
+        run: python3 .github/scripts/dolfinx_refs.py
+
       - name: Install DOLFINx
         uses: jorgensd/actions/install-dolfinx@v0.4
         with:
           petsc_arch: ${{ env.PETSC_ARCH }}
-          dolfinx: main
-          basix: main
-          ufl: main
-          ffcx: main
+          dolfinx: ${{ steps.refs.outputs.dolfinx }}
+          basix: ${{ steps.refs.outputs.basix }}
+          ufl: ${{ steps.refs.outputs.ufl }}
+          ffcx: ${{ steps.refs.outputs.ffcx }}
 
       # The compilation database is what SonarCloud analyses the C++ against
       # (sonar.cfamily.compile-commands in sonar-project.properties)

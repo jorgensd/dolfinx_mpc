@@ -3,9 +3,12 @@ name: Build docs
 on:
   workflow_dispatch:
   workflow_call:
+  # Every bump of the version changes CITATION.cff, so this tests the docs of a release
   pull_request:
     branches:
-      - release
+      - main
+    paths:
+      - CITATION.cff
 
 jobs:
   build:
@@ -18,25 +21,28 @@ jobs:
       PETSC_ARCH: "linux-gnu-real64-32"
       PYVISTA_OFF_SCREEN: false
       PYVISTA_JUPYTER_BACKEND: "html"
-      VTK_DEFAULT_OPENGL_WINDOW: vtkOSOpenGLRenderWindow
+      # Without this, VTK tries X11 before EGL, and warns that there is no X server
+      VTK_DEFAULT_OPENGL_WINDOW: vtkEGLRenderWindow
 
     steps:
       - uses: actions/checkout@v7
-        # with:
-        #   ref: release
 
-      - name: Install OpenGL libraries for pyvista
+      - name: Install EGL for off-screen rendering
         run: |
           apt-get update
-          apt-get install -y libgl1-mesa-dev mesa-utils libosmesa6
+          apt-get install -y --no-install-recommends libegl1
+
+      - name: Find the DOLFINx that this version is for
+        id: refs
+        run: python3 .github/scripts/dolfinx_refs.py
 
       - name: Install DOLFINx
         uses: jorgensd/actions/install-dolfinx@v0.4
         with:
-          dolfinx: main #v0.11.0.post0
-          ufl: main #2026.1.0
-          ffcx: main #v0.11.0
-          basix: main #v0.11.0
+          dolfinx: ${{ steps.refs.outputs.dolfinx }}
+          ufl: ${{ steps.refs.outputs.ufl }}
+          ffcx: ${{ steps.refs.outputs.ffcx }}
+          basix: ${{ steps.refs.outputs.basix }}
           petsc_arch: ${{ env.PETSC_ARCH }}
 
       - name: Install DOLFINx-MPC (C++)

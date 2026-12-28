@@ -18,6 +18,7 @@ import tarfile
 from pathlib import Path
 
 import yaml
+from dolfinx_refs import minor_version, newest_release, remote_tags
 
 # Root-relative, so links stay on whichever domain serves the site
 BASE_URL = "/dolfinx_mpc"
@@ -25,6 +26,7 @@ BASE_URL = "/dolfinx_mpc"
 ARCHIVE = os.environ.get("ARCHIVE", "docs-archive")
 CONFIG = Path(__file__).parents[1] / "docs-versions.yml"
 MAIN = {"label": "main", "name": "main (nightly)", "tag": "main"}
+IMAGE = "ghcr.io/fenics/dolfinx/lab"
 FLYOUT = f'<script defer src="{BASE_URL}/version-flyout.js"></script>'
 # The page's own <head> comes first; later ones are inside embedded documents,
 # e.g. the escaped viewer page in a pyvista plot's widget state
@@ -44,21 +46,34 @@ def versions() -> list[dict[str, str]]:
         }
         for v in config["versions"]
     ]
-    return [MAIN | {"image": "ghcr.io/fenics/dolfinx/lab:nightly"}, *tagged]
+    return [MAIN, *tagged]
 
 
 def asset_name(tag: str) -> str:
     return f"docs-{tag}.tar.gz"
 
 
+def main_image() -> str:
+    """Return the DOLFINx image for main: nightly, until the DOLFINx it is for is released."""
+    minor = minor_version()
+    return (
+        f"{IMAGE}:nightly" if newest_release(minor) is None else f"{IMAGE}:v{minor}.0"
+    )
+
+
 def matrix(args: argparse.Namespace) -> None:
     """Write the build matrix to $GITHUB_OUTPUT: main, plus tags not yet archived."""
     archived = set(args.archived.read_text().split())
-    jobs = [
-        {"label": v["label"], "git_ref": v["tag"], "dolfinx_image": v["image"]}
-        for v in versions()
-        if v["tag"] == "main" or asset_name(v["tag"]) not in archived
-    ]
+    tags = remote_tags("origin")
+    jobs = [{"label": "main", "git_ref": "main", "dolfinx_image": main_image()}]
+    for v in versions()[1:]:
+        if v["tag"] not in tags:
+            # Listed by the release commit, before it is tagged
+            print(f"::notice::{v['tag']} isn't tagged yet")
+        elif asset_name(v["tag"]) not in archived:
+            jobs.append(
+                {"label": v["label"], "git_ref": v["tag"], "dolfinx_image": v["image"]}
+            )
     print("Jobs to build:", [j["label"] for j in jobs])
     with open(os.environ["GITHUB_OUTPUT"], "a") as f:
         f.write(f"matrix={json.dumps({'include': jobs})}\n")

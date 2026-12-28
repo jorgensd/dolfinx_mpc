@@ -5,6 +5,9 @@
 # SPDX-License-Identifier:    MIT
 from __future__ import annotations
 
+import inspect
+import typing
+
 from mpi4py import MPI
 from petsc4py import PETSc
 
@@ -219,7 +222,7 @@ def rigid_motions_nullspace(V: _fem.FunctionSpace):
     return PETSc.NullSpace().create(comm=V.mesh.comm, vectors=basis_petsc)  # type: ignore
 
 
-def determine_closest_block(V, point):
+def determine_closest_block(V, point, num_threads: int = 1):
     """
     Determine the closest dofs (in a single block) to a point and the distance
     """
@@ -248,7 +251,10 @@ def determine_closest_block(V, point):
         # Get cell geometry
         p = V.mesh.geometry.x
         V.mesh.topology.create_connectivity(tdim, tdim)
-        entities = _mesh.entities_to_geometry(V.mesh, tdim, np.array([closest_cell], dtype=np.int32), False)
+        kwargs: dict[str, typing.Any] = {}
+        if "num_threads" in inspect.signature(_mesh.entities_to_geometry).parameters:
+            kwargs["num_threads"] = num_threads
+        entities = _mesh.entities_to_geometry(V.mesh, tdim, np.array([closest_cell], dtype=np.int32), False, **kwargs)
         R = np.linalg.norm(_geometry.compute_distance_gjk(point, p[entities[0]]))
 
     # Find processor with cell closest to point
